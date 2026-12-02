@@ -200,7 +200,7 @@ def best_split(X, y, criterion, feature_indices=None):
             if gain > best[2]:
                 best = (j, t, gain)
 
-    return best
+    return best if best[0] is not None else None
 
 
 
@@ -339,10 +339,11 @@ class DecisionTree(BaseEstimator):
             return Node(value, n_samples)
 
         #check 4
-        feature, threshold, gain = best_split(X, y, self._criterion, self._candidate_features())
-        if feature is None and threshold is None:
+        best = best_split(X, y, self._criterion, self._candidate_features())
+        if best is None:
             return Node(value, n_samples)
 
+        feature, threshold, gain = best
         X_left, y_left, X_right, y_right = split(X, y, feature, threshold)
         left_child = self._grow(X_left, y_left, depth + 1)
         right_child = self._grow(X_right, y_right, depth + 1)
