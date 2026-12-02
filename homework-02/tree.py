@@ -182,9 +182,10 @@ def best_split(X, y, criterion, feature_indices=None):
     y_sorted[:i] and y_sorted[i:].
     """
     # YOUR CODE HERE
-    d = len(feature_indices) if feature_indices is not None else X.shape[1]
+    if feature_indices is None:
+        feature_indices = np.arange(X.shape[1])
     best = (None, None, -np.inf)
-    for j in range(d):
+    for j in feature_indices:
         distinct_values = np.unique(X[:, j])
         if len(distinct_values) < 2:
             continue
