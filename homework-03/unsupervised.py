@@ -45,8 +45,10 @@ def squared_distances(X, centers):
     number, so clip the result at 0 if you use it.
     """
     # YOUR CODE HERE
-    raise NotImplementedError
-
+    X = X[:, None, :]
+    centers = centers[None, :, :]
+    dists = np.sum((X - centers) ** 2, axis=2)
+    return dists
 
 def assign_clusters(X, centers):
     """The assignment step: every row goes to its nearest centre.
@@ -64,7 +66,10 @@ def assign_clusters(X, centers):
                 centre. Its sum is the inertia.
     """
     # YOUR CODE HERE
-    raise NotImplementedError
+    dists = squared_distances(X, centers)
+    labels = np.argmin(dists, axis=1)
+    sq_dist = dists[np.arange(len(X)), labels]
+    return labels, sq_dist
 
 
 def update_centers(X, labels, n_clusters, sq_dist):
