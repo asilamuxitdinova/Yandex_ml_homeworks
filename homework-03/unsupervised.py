@@ -383,7 +383,21 @@ def power_iteration(A, n_iter, tol, rng):
     Use only products of A with vectors here: no np.linalg.eig, eigh or svd.
     """
     # YOUR CODE HERE
-    raise NotImplementedError
+    d = A.shape[0]
+    v = rng.normal(size=d)
+    v = v / np.linalg.norm(v)
+    for _ in range(n_iter):
+        w = A @ v
+        w_norm = np.linalg.norm(w)
+        if w_norm == 0:
+            return 0.0, v / np.linalg.norm(v)
+        w /= w_norm
+        if np.linalg.norm(w - v) < tol:
+            v = w
+            break
+        v = w
+    eigenvalue = float(v @ (A @ v))
+    return eigenvalue, v / np.linalg.norm(v)
 
 
 # ---------------------------------------------------------------- PCA
@@ -485,7 +499,22 @@ class PCA(TransformerMixin, BaseEstimator):
             n_components: int, the number of components k.
         """
         # YOUR CODE HERE
-        raise NotImplementedError
+        n, d = X_centered.shape
+        C = X_centered.T @ X_centered / (n - 1)
+        rng = np.random.default_rng(self.random_state)
+        components = []
+        eigenvalues = []
+        for _ in range(n_components):
+            lam, v = power_iteration(C, self.n_iter, self.tol, rng)
+            components.append(v)
+            eigenvalues.append(lam)
+            C = C - lam * np.outer(v, v)
+
+        self.components_ = flip_signs(np.array(components))
+        self.explained_variance_ = np.maximum(np.array(eigenvalues), 0)
+        total_variance = np.trace(X_centered.T @ X_centered / (n - 1))
+        self.explained_variance_ratio_ = self.explained_variance_ / total_variance
+        self.singular_values_ = np.sqrt(self.explained_variance_ * (n - 1))
 
     def transform(self, X):
         """The coordinates of the rows of X along the components.
