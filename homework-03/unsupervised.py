@@ -68,7 +68,8 @@ def assign_clusters(X, centers):
     # YOUR CODE HERE
     dists = squared_distances(X, centers)
     labels = np.argmin(dists, axis=1)
-    sq_dist = dists[np.arange(len(X)), labels]
+    n = X.shape[0]
+    sq_dist = dists[np.arange(n), labels]
     return labels, sq_dist
 
 
@@ -93,7 +94,20 @@ def update_centers(X, labels, n_clusters, sq_dist):
     np.argsort(-sq_dist, kind="stable") lists the rows from the farthest. Do not change X.
     """
     # YOUR CODE HERE
-    raise NotImplementedError
+    for k in range(n_clusters):
+        s = np.sum(labels == k)
+        if s == 0:
+            farthest = np.argsort(-sq_dist, kind="stable")
+            for i in farthest:
+                if i not in labels:
+                    labels[i] = k
+                    break
+
+    new_centers = np.zeros((n_clusters, X.shape[1]))
+    for k in range(n_clusters):
+        new_centers[k] = X[labels == k].mean(axis=0)
+    return new_centers
+
 
 
 # ---------------------------------------------------------------- 2. initialisation (1 point)
@@ -136,7 +150,24 @@ def kmeans_plus_plus(X, n_clusters, rng):
         new array (a change of it must not change X).
     """
     # YOUR CODE HERE
-    raise NotImplementedError
+    n = X.shape[0]
+    centers = np.zeros((n_clusters, X.shape[1]))
+    first_index = rng.integers(n)
+    centers[0] = X[first_index]
+    D2 = squared_distances(X, centers[0:1]).flatten()
+    for j in range(1, n_clusters):
+        if D2.sum() == 0:
+            next_idx = rng.integers(n)
+            centers[j] = X[next_idx]
+        else:
+            prob = D2 / D2.sum()
+            next_idx = rng.choice(n, p=prob)
+            centers[j] = X[next_idx]
+
+        #keeping D2 up to date
+        D2 = np.minimum(D2, squared_distances(X, centers[j:j+1]).flatten())
+    return centers
+
 
 
 # ---------------------------------------------------------------- k-means
