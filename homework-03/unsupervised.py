@@ -94,18 +94,17 @@ def update_centers(X, labels, n_clusters, sq_dist):
     np.argsort(-sq_dist, kind="stable") lists the rows from the farthest. Do not change X.
     """
     # YOUR CODE HERE
-    for k in range(n_clusters):
-        s = np.sum(labels == k)
-        if s == 0:
-            farthest = np.argsort(-sq_dist, kind="stable")
-            for i in farthest:
-                if i not in labels:
-                    labels[i] = k
-                    break
-
     new_centers = np.zeros((n_clusters, X.shape[1]))
-    for k in range(n_clusters):
-        new_centers[k] = X[labels == k].mean(axis=0)
+    farthest = np.argsort(-sq_dist, kind="stable")
+    next_far = 0
+    for i in range(n_clusters):
+        mask = labels == i
+        if mask.any():
+            new_centers[i] = X[mask].mean(axis=0)
+        else:
+            new_centers[i] = X[farthest[next_far]]
+            next_far += 1
+
     return new_centers
 
 
@@ -243,7 +242,19 @@ class KMeans(ClusterMixin, TransformerMixin, BaseEstimator):
         belong to the centres you return.
         """
         # YOUR CODE HERE
-        raise NotImplementedError
+        new_centers = centers.copy()
+        threshold = self.tol * np.mean(np.var(X, axis=0))
+        for n_iter in range(1, self.max_iter + 1):
+            labels, sq_dist = assign_clusters(X, new_centers)
+            updated_centers = update_centers(X, labels, self.n_clusters, sq_dist)
+            shift = np.sum((updated_centers - new_centers) ** 2)
+            new_centers = updated_centers
+            if shift <= threshold:
+                break
+        labels, sq_dist = assign_clusters(X, new_centers)
+        inertia = float(np.sum(sq_dist))
+        return new_centers, labels, inertia, n_iter
+
 
     def fit(self, X, y=None):
         """Cluster the rows of X.
@@ -264,7 +275,19 @@ class KMeans(ClusterMixin, TransformerMixin, BaseEstimator):
         """
         X = self._check_input(X)
         # YOUR CODE HERE
-        raise NotImplementedError
+        rng = np.random.default_rng(self.random_state)
+        n_runs = self.n_init if isinstance(self.init, str) else 1
+        best_inertia = None
+        for _ in range(n_runs):
+            centers = self._init_centers(X, rng)
+            updated_centers, labels, inertia, n_iter = self._lloyd(X, centers)
+            if best_inertia is None or best_inertia > inertia:
+                best_inertia = inertia
+                self.cluster_centers_ = updated_centers
+                self.labels_ = labels
+                self.inertia_ = float(inertia)
+                self.n_iter_ = int(n_iter)
+
         return self
 
     # ------------------------------------------------------------ written for you
