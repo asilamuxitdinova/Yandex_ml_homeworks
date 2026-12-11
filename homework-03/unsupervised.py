@@ -498,7 +498,7 @@ class PCA(TransformerMixin, BaseEstimator):
         """
         X = self._check_fitted_input(X, self.mean_.shape[0])
         # YOUR CODE HERE
-        raise NotImplementedError
+        return (X - self.mean_) @ self.components_.T
 
     def inverse_transform(self, Z):
         """Rows back in the original space from their coordinates.
@@ -513,7 +513,7 @@ class PCA(TransformerMixin, BaseEstimator):
         """
         Z = self._check_fitted_input(Z, self.n_components_)
         # YOUR CODE HERE
-        raise NotImplementedError
+        return Z @ self.components_ + self.mean_
 
     def _check_fitted_input(self, X, n_columns):
         if getattr(self, "components_", None) is None:
