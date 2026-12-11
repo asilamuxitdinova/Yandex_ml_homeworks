@@ -354,7 +354,9 @@ def flip_signs(components):
         np.ndarray of shape (k, d), a new array: every row has its largest absolute entry > 0.
     """
     # YOUR CODE HERE
-    raise NotImplementedError
+    largest_abs_indices = np.argmax(np.abs(components), axis=1)
+    signs = np.sign(components[np.arange(components.shape[0]), largest_abs_indices])
+    return components * signs[:, np.newaxis]
 
 
 # ---------------------------------------------------------------- 5. power iteration (part, 2 points)
@@ -460,7 +462,12 @@ class PCA(TransformerMixin, BaseEstimator):
             n_components: int, the number of components k.
         """
         # YOUR CODE HERE
-        raise NotImplementedError
+        U, S, Vt = np.linalg.svd(X_centered, full_matrices=False)
+        self.components_ = flip_signs(Vt[:n_components])
+        n = X_centered.shape[0]
+        self.explained_variance_ = S[:n_components] ** 2 / (n - 1)
+        self.explained_variance_ratio_ = self.explained_variance_ / np.sum(S ** 2 / (n - 1))
+        self.singular_values_ = S[:n_components]
 
     def _fit_power(self, X_centered, n_components):
         """The same attributes as _fit_svd, found with power iteration and deflation.
